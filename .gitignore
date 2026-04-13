@@ -5,3 +5,4 @@ __pycache__/
 deliverables/
 venv/
 *.db
+*.csv
