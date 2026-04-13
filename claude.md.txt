@@ -1,0 +1,129 @@
+﻿# Workflow: Generate High-Quality Manufacturing Leads in Noord-Holland & Zuid-Holland
+
+
+## Objective
+Automatically fetch manufacturing companies (maakbedrijven) from the Dutch KvK, enrich them with growth signals (vacancies, news, revenue data), calculate a growth score, and export a clean, prioritized Excel file ready for sales outreach.
+
+
+## Goal
+Produce a professional, sorted Excel export containing the most promising growing manufacturing companies in Noord-Holland and Zuid-Holland, with growth scores, key signals, and direct contact preparation data.
+
+
+## Inputs
+- Target provinces: Noord-Holland and Zuid-Holland
+- Focus sector: Manufacturing (SBI Section C)
+- Desired output filename (optional)
+- Minimum growth score threshold (optional, default: 30)
+
+
+## Outputs
+- A clean Excel file (`manufacturing_leads_[date].xlsx`) with the following columns:
+  - Company Name
+  - KvK Number (hyperlink)
+  - Address
+  - Postcode
+  - City
+  - Sector (SBI code + description)
+  - Growth Score (0-100, with conditional coloring)
+  - Open Vacancies (count + link if available)
+  - News Mentions (count + recent headlines)
+  - Revenue/Turnover Info (if available)
+  - Last Updated
+  - Sources
+- Summary statistics (total companies fetched, companies with growth signals, top 50 highest scoring)
+
+
+## Workflow Steps
+
+
+### 1. Fetch Base Company List
+- Use OpenKvK API (overheid.io) or KVK bulk dataset to retrieve companies.
+- Filter criteria:
+  - SBI codes: All codes under Section C (10–33)
+  - Location: Postcodes belonging to Noord-Holland and Zuid-Holland
+- Store results in `.tmp/raw_companies.csv`
+
+
+### 2. Enrich with Growth Signals
+For each company (process in batches with proper rate limiting):
+- **Vacancies**: Scrape or query number of open vacancies (priority: Indeed → LinkedIn)
+- **News/Growth Signals**: Search for recent news mentioning the company + growth keywords (expansion, investment, new facility, hiring, etc.) using Serper.dev or similar SERP tool
+- **Revenue Data**: Attempt to fetch latest available turnover data (via public sources or paid enrichment if configured)
+
+
+### 3. Calculate Growth Score
+Apply weighted scoring formula:
+- 40% — Vacancy signals (number and recency)
+- 35% — Positive news/growth mentions (count + sentiment)
+- 25% — Revenue growth or size indicators (if available)
+
+
+Add bonus points for:
+- Recent activity (< 90 days)
+- High number of vacancies relative to company size
+
+
+### 4. Score, Sort & Filter
+- Sort companies by Growth Score (descending)
+- Apply optional minimum score filter
+- Add color coding logic for Excel (green ≥70, orange 40-69, red <40)
+
+
+### 5. Generate Excel Export
+- Create formatted Excel with:
+  - Frozen header row
+  - Auto filters
+  - Hyperlinks (KvK, news, vacancy links)
+  - Conditional formatting on Growth Score column
+  - Separate "Raw Data" sheet for full enrichment details
+- Save as `deliverables/manufacturing_leads_[YYYY-MM-DD].xlsx`
+
+
+## Tools to Use / Create
+
+
+**Existing tools to check first:**
+- `tools/fetch_openkvk_companies.py`
+- `tools/enrich_vacancies.py`
+- `tools/search_company_news.py`
+- `tools/calculate_growth_score.py`
+- `tools/export_to_excel.py`
+
+
+**New tools likely needed:**
+- `tools/fetch_manufacturing_companies.py` — Main orchestrator for step 1 with proper SBI + province filtering
+- `tools/enrich_growth_signals.py` — Parallel enrichment for vacancies + news + revenue
+- `tools/generate_leads_report.py` — Final scoring, sorting and Excel generation
+
+
+## Important Constraints & Best Practices
+
+
+- Respect rate limits on all APIs (add delays, use batching where possible)
+- Cache results per company (use SQLite or `.tmp/cache.db`) to avoid re-fetching unchanged data
+- Only process companies that haven't been updated in the last 7 days (unless forced refresh)
+- Handle companies with missing data gracefully (score 0 for missing signals)
+- Legal note: Use only public data or approved scrapers; document sources for compliance
+- Run daily or weekly via scheduler (GitHub Actions / cron)
+
+
+## Edge Cases to Handle
+- No results for certain SBI codes or regions
+- Companies with very common names (add KvK number to search queries)
+- API rate limits or temporary outages → implement retry logic with exponential backoff
+- Companies without public website or news → still include with lower score
+
+
+## Success Criteria
+- Excel file is professionally formatted and ready for sales team use
+- Top 50 companies have clear growth signals
+- Total runtime under 30 minutes for ~2000 companies (with caching)
+- Clear summary of how many companies scored above 70
+
+
+## Version History
+- v1.0 — Initial version (April 2026)
+
+
+**Last updated:** 2026-04-13
+cla

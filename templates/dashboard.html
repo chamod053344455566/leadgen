@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — LeadGen{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Dashboard</h1>
+    <p class="page-sub">Welcome back, {{ current_user.name }}</p>
+  </div>
+  <a href="{{ url_for('main.new_search') }}" class="btn btn-primary">
+    + New Search
+  </a>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid">
+  <div class="stat-card">
+    <div class="stat-label">Total Searches</div>
+    <div class="stat-value blue">{{ stats.total_searches }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Total Leads Found</div>
+    <div class="stat-value">{{ stats.total_leads }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">High-Score Leads</div>
+    <div class="stat-value green">{{ stats.high_leads }}</div>
+    <div class="stat-hint">score ≥ 50</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Enrichment</div>
+    <div class="stat-value {% if serper_active %}green{% else %}orange{% endif %}">
+      {% if serper_active %}Active{% else %}Limited{% endif %}
+    </div>
+    <div class="stat-hint">{% if serper_active %}Serper connected{% else %}Add Serper key{% endif %}</div>
+  </div>
+</div>
+
+<!-- Searches Table -->
+<div class="section">
+  <h2 class="section-title">Your Searches</h2>
+
+  {% if searches %}
+  <div class="table-wrap">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Name</th>
+          <th>Provinces</th>
+          <th>Status</th>
+          <th>Companies</th>
+          <th>Created</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in searches %}
+        <tr>
+          <td class="td-name">{{ s.name }}</td>
+          <td>
+            {% for p in s.provinces | fromjson %}
+            <span class="tag">{{ p }}</span>
+            {% endfor %}
+          </td>
+          <td>
+            <span class="badge badge-{{ s.status }}">
+              {% if s.status == 'running' %}<span class="dot-pulse"></span>{% endif %}
+              {{ s.status | capitalize }}
+            </span>
+          </td>
+          <td>{{ s.total_found or '—' }}</td>
+          <td class="td-date">{{ s.created_at[:10] }}</td>
+          <td class="td-actions">
+            {% if s.status == 'done' %}
+              <a href="{{ url_for('main.results', search_id=s.id) }}" class="btn btn-sm btn-outline">View</a>
+              <a href="{{ url_for('main.download', search_id=s.id) }}" class="btn btn-sm btn-outline">Excel</a>
+            {% elif s.status in ('pending', 'error') %}
+              <a href="{{ url_for('main.run_view', search_id=s.id) }}" class="btn btn-sm btn-primary">Run</a>
+            {% elif s.status == 'running' %}
+              <a href="{{ url_for('main.run_view', search_id=s.id) }}" class="btn btn-sm btn-outline">Live</a>
+            {% endif %}
+            <form method="POST" action="{{ url_for('main.delete_search', search_id=s.id) }}"
+                  style="display:inline"
+                  onsubmit="return confirm('Delete this search?')">
+              <button class="btn btn-sm btn-danger">Delete</button>
+            </form>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <div class="empty-icon">🔍</div>
+    <div class="empty-title">No searches yet</div>
+    <div class="empty-sub">Run your first search to find manufacturing leads</div>
+    <a href="{{ url_for('main.new_search') }}" class="btn btn-primary" style="margin-top:16px">
+      Start your first search
+    </a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

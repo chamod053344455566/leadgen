@@ -1,0 +1,143 @@
+{% extends "base.html" %}
+{% block title %}Running — {{ search.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ search.name }}</h1>
+    <p class="page-sub">Live pipeline progress</p>
+  </div>
+</div>
+
+<!-- Status badge -->
+<div id="statusBadge" class="status-badge running">
+  <span class="dot dot-pulse"></span>
+  <span id="statusText">Starting...</span>
+</div>
+
+<!-- Step indicators -->
+<div class="steps-row">
+  <div class="step-item" id="step1">
+    <div class="step-dot"></div>
+    <div class="step-label">Fetch Companies</div>
+  </div>
+  <div class="step-connector"></div>
+  <div class="step-item" id="step2">
+    <div class="step-dot"></div>
+    <div class="step-label">Enrich Data</div>
+  </div>
+  <div class="step-connector"></div>
+  <div class="step-item" id="step3">
+    <div class="step-dot"></div>
+    <div class="step-label">Score &amp; Export</div>
+  </div>
+</div>
+
+<!-- Stats -->
+<div class="stats-grid" style="margin-bottom:24px">
+  <div class="stat-card">
+    <div class="stat-label">Companies Found</div>
+    <div class="stat-value blue" id="statTotal">0</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Noord-Holland</div>
+    <div class="stat-value" id="statNH">0</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Zuid-Holland</div>
+    <div class="stat-value" id="statZH">0</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Searches Done</div>
+    <div class="stat-value" id="statSearches">—</div>
+  </div>
+</div>
+
+<!-- Progress bar -->
+<div class="progress-card">
+  <div class="progress-header">
+    <span id="currentQuery" class="progress-query">Initialising...</span>
+    <span id="pct" class="progress-pct">0%</span>
+  </div>
+  <div class="bar-bg"><div class="bar-fill" id="bar"></div></div>
+</div>
+
+<!-- Log -->
+<div class="log-card">
+  <div class="log-title">Activity log</div>
+  <div id="log"></div>
+</div>
+
+<!-- Done button (hidden until complete) -->
+<div id="doneArea" style="display:none; margin-top:24px">
+  <a id="resultsBtn" href="#" class="btn btn-primary btn-lg">View Results →</a>
+  <a id="downloadBtn" href="#" class="btn btn-outline btn-lg" style="margin-left:12px">Download Excel</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const searchId = {{ search.id }};
+const source   = new EventSource(`/search/${searchId}/stream`);
+
+function setStep(n) {
+  for (let i = 1; i <= 3; i++) {
+    const el = document.getElementById('step' + i);
+    el.className = 'step-item' + (i < n ? ' done' : i === n ? ' active' : '');
+  }
+}
+
+source.onmessage = function(e) {
+  const d = JSON.parse(e.data);
+  if (d.type === 'ping') return;
+
+  if (d.type === 'progress' && d.step === 1) {
+    setStep(1);
+    document.getElementById('statTotal').textContent    = d.total;
+    document.getElementById('statNH').textContent       = d.nh;
+    document.getElementById('statZH').textContent       = d.zh;
+    document.getElementById('statSearches').textContent = d.done + ' / ' + d.of;
+    const pct = Math.round((d.done / d.of) * 100);
+    document.getElementById('pct').textContent   = pct + '%';
+    document.getElementById('bar').style.width   = pct + '%';
+    document.getElementById('currentQuery').textContent = d.query;
+    if (d.added > 0) addLog(`+${d.added} new · "${d.query}" · Total: ${d.total}`, 'green');
+
+  } else if (d.type === 'step') {
+    const msg = d.msg;
+    if (msg.includes('2/3')) { setStep(2); document.getElementById('bar').style.width = '34%'; }
+    if (msg.includes('3/3')) { setStep(3); document.getElementById('bar').style.width = '85%'; }
+    addLog(d.msg, 'muted');
+    document.getElementById('statusText').textContent = d.msg;
+
+  } else if (d.type === 'done') {
+    setStep(4);
+    document.getElementById('bar').style.width = '100%';
+    document.getElementById('pct').textContent = '100%';
+    document.getElementById('statusText').textContent = 'Complete';
+    document.getElementById('statusBadge').className  = 'status-badge done';
+    document.getElementById('currentQuery').textContent = `Done — ${d.total} companies, ${d.high} high-score leads`;
+    document.getElementById('doneArea').style.display  = 'block';
+    document.getElementById('resultsBtn').href  = `/search/${searchId}/results`;
+    document.getElementById('downloadBtn').href = `/search/${searchId}/download`;
+    addLog(`Pipeline complete. ${d.total} companies scored, ${d.high} scored ≥50.`, 'green');
+    source.close();
+
+  } else if (d.type === 'error') {
+    document.getElementById('statusBadge').className = 'status-badge error';
+    document.getElementById('statusText').textContent = 'Error';
+    addLog('ERROR: ' + d.msg, 'red');
+    source.close();
+  }
+};
+
+function addLog(msg, color) {
+  const log = document.getElementById('log');
+  const div = document.createElement('div');
+  div.className = 'log-entry log-' + (color || 'muted');
+  div.textContent = msg;
+  log.prepend(div);
+  if (log.children.length > 150) log.removeChild(log.lastChild);
+}
+</script>
+{% endblock %}

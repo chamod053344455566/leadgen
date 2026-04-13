@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Manufacturing Leads Generator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #0f1117;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 32px 24px;
+    }
+
+    h1 {
+      font-size: 24px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .subtitle {
+      font-size: 14px;
+      color: #64748b;
+      margin-bottom: 32px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 16px;
+      margin-bottom: 32px;
+    }
+
+    .card {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 20px;
+    }
+    .card-label {
+      font-size: 12px;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-bottom: 8px;
+    }
+    .card-value {
+      font-size: 32px;
+      font-weight: 700;
+      color: #fff;
+    }
+    .card-value.green  { color: #4ade80; }
+    .card-value.orange { color: #fb923c; }
+    .card-value.blue   { color: #60a5fa; }
+
+    /* Progress bar */
+    .progress-wrap {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .progress-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .progress-title { font-size: 15px; font-weight: 600; }
+    .progress-pct   { font-size: 15px; font-weight: 700; color: #60a5fa; }
+    .bar-bg {
+      background: #2d3148;
+      border-radius: 99px;
+      height: 10px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .bar-fill {
+      background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+      height: 100%;
+      border-radius: 99px;
+      width: 0%;
+      transition: width .4s ease;
+    }
+    .progress-sub {
+      font-size: 12px;
+      color: #64748b;
+    }
+
+    /* Status */
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 4px 12px;
+      border-radius: 99px;
+      margin-bottom: 24px;
+    }
+    .status-badge.idle     { background:#1e2130; color:#64748b; border:1px solid #2d3148; }
+    .status-badge.running  { background:#1e3a5f; color:#60a5fa; border:1px solid #3b82f6; }
+    .status-badge.done     { background:#14532d; color:#4ade80; border:1px solid #22c55e; }
+    .status-badge.error    { background:#450a0a; color:#f87171; border:1px solid #ef4444; }
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+    .dot.pulse { animation: pulse 1.2s infinite; }
+    @keyframes pulse {
+      0%,100% { opacity:1; } 50% { opacity:.3; }
+    }
+
+    /* Log */
+    .log-wrap {
+      background: #1e2130;
+      border: 1px solid #2d3148;
+      border-radius: 12px;
+      padding: 20px;
+      margin-bottom: 24px;
+    }
+    .log-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #94a3b8;
+      margin-bottom: 12px;
+      text-transform: uppercase;
+      letter-spacing: .05em;
+    }
+    #log {
+      font-family: 'Cascadia Code', 'Consolas', monospace;
+      font-size: 12px;
+      line-height: 1.8;
+      color: #94a3b8;
+      max-height: 220px;
+      overflow-y: auto;
+    }
+    #log .entry { border-bottom: 1px solid #1e2130; padding: 2px 0; }
+    #log .entry.new { color: #4ade80; }
+
+    /* Buttons */
+    .btn-row { display: flex; gap: 12px; flex-wrap: wrap; }
+    .btn {
+      padding: 10px 24px;
+      border-radius: 8px;
+      border: none;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity .15s;
+    }
+    .btn:hover { opacity: .85; }
+    .btn:disabled { opacity: .4; cursor: not-allowed; }
+    .btn-primary  { background: #3b82f6; color: #fff; }
+    .btn-danger   { background: #ef4444; color: #fff; }
+    .btn-success  { background: #22c55e; color: #fff; }
+    .btn-outline  { background: transparent; color: #94a3b8; border: 1px solid #2d3148; }
+  </style>
+</head>
+<body>
+
+  <h1>Manufacturing Leads Generator</h1>
+  <p class="subtitle">Noord-Holland &amp; Zuid-Holland &mdash; KvK Manufacturing Companies</p>
+
+  <span id="statusBadge" class="status-badge idle">
+    <span class="dot"></span>
+    <span id="statusText">Idle</span>
+  </span>
+
+  <!-- Stats -->
+  <div class="grid">
+    <div class="card">
+      <div class="card-label">Companies Found</div>
+      <div class="card-value blue" id="statTotal">0</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Noord-Holland</div>
+      <div class="card-value" id="statNH">0</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Zuid-Holland</div>
+      <div class="card-value" id="statZH">0</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Searches Done</div>
+      <div class="card-value" id="statSearches">0</div>
+    </div>
+    <div class="card">
+      <div class="card-label">High Score (&ge;70)</div>
+      <div class="card-value green" id="statHigh">—</div>
+    </div>
+    <div class="card">
+      <div class="card-label">Excel Ready</div>
+      <div class="card-value orange" id="statExcel">—</div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-wrap">
+    <div class="progress-header">
+      <span class="progress-title">Search Progress</span>
+      <span class="progress-pct" id="pct">0%</span>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" id="bar"></div></div>
+    <div class="progress-sub" id="currentQuery">Ready to start</div>
+  </div>
+
+  <!-- Log -->
+  <div class="log-wrap">
+    <div class="log-title">Live Log</div>
+    <div id="log"></div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="btn-row">
+    <button class="btn btn-primary" id="btnStart" onclick="startPipeline()">Run Pipeline</button>
+    <button class="btn btn-outline" id="btnRefresh" onclick="startPipeline(true)">Force Refresh</button>
+    <button class="btn btn-success" id="btnDownload" style="display:none" onclick="window.location='/download'">Download Excel</button>
+  </div>
+
+<script>
+  let source = null;
+
+  function setStatus(type, text) {
+    const badge = document.getElementById('statusBadge');
+    const dot   = badge.querySelector('.dot');
+    badge.className = 'status-badge ' + type;
+    document.getElementById('statusText').textContent = text;
+    dot.className = 'dot' + (type === 'running' ? ' pulse' : '');
+  }
+
+  function addLog(msg, isNew) {
+    const log = document.getElementById('log');
+    const div = document.createElement('div');
+    div.className = 'entry' + (isNew ? ' new' : '');
+    div.textContent = msg;
+    log.appendChild(div);
+    log.scrollTop = log.scrollHeight;
+    if (log.children.length > 200) log.removeChild(log.firstChild);
+  }
+
+  function startPipeline(force) {
+    if (source) { source.close(); source = null; }
+
+    document.getElementById('btnStart').disabled = true;
+    document.getElementById('btnDownload').style.display = 'none';
+    document.getElementById('log').innerHTML = '';
+    setStatus('running', 'Running...');
+
+    const url = '/run' + (force ? '?force=1' : '');
+    source = new EventSource(url);
+
+    source.onmessage = function(e) {
+      const d = JSON.parse(e.data);
+
+      if (d.type === 'progress') {
+        document.getElementById('statTotal').textContent    = d.total;
+        document.getElementById('statNH').textContent       = d.nh;
+        document.getElementById('statZH').textContent       = d.zh;
+        document.getElementById('statSearches').textContent = d.done + ' / ' + d.of;
+        const pct = Math.round((d.done / d.of) * 100);
+        document.getElementById('pct').textContent    = pct + '%';
+        document.getElementById('bar').style.width    = pct + '%';
+        document.getElementById('currentQuery').textContent = 'Searching: ' + d.query;
+        if (d.added > 0) addLog('+' + d.added + ' new  |  "' + d.query + '"  |  Total: ' + d.total, true);
+
+      } else if (d.type === 'step') {
+        addLog('▶ ' + d.msg, false);
+
+      } else if (d.type === 'done') {
+        setStatus('done', 'Complete');
+        document.getElementById('pct').textContent = '100%';
+        document.getElementById('bar').style.width = '100%';
+        document.getElementById('currentQuery').textContent = 'Finished';
+        document.getElementById('statHigh').textContent  = d.high;
+        document.getElementById('statExcel').textContent = 'Ready';
+        document.getElementById('btnDownload').style.display = 'inline-block';
+        document.getElementById('btnStart').disabled = false;
+        addLog('Done! Excel saved: ' + d.file, false);
+        source.close();
+
+      } else if (d.type === 'error') {
+        setStatus('error', 'Error');
+        addLog('ERROR: ' + d.msg, false);
+        document.getElementById('btnStart').disabled = false;
+        source.close();
+      }
+    };
+
+    source.onerror = function() {
+      setStatus('error', 'Connection lost');
+      document.getElementById('btnStart').disabled = false;
+    };
+  }
+</script>
+</body>
+</html>

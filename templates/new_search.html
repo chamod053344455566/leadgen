@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block title %}New Search — LeadGen{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">New Search</h1>
+    <p class="page-sub">Configure your lead search parameters</p>
+  </div>
+</div>
+
+<div class="form-card">
+  <form method="POST" class="search-form">
+
+    <div class="form-group">
+      <label>Search name</label>
+      <input type="text" name="name" placeholder="e.g. Q2 Metal Companies Rotterdam"
+             required maxlength="80"/>
+      <span class="form-hint">Give this search a name so you can find it later</span>
+    </div>
+
+    <div class="form-group">
+      <label>Target provinces</label>
+      <div class="checkbox-group">
+        <label class="checkbox-item">
+          <input type="checkbox" name="provinces" value="Noord-Holland" checked/>
+          <span class="checkbox-box"></span>
+          <span>
+            <strong>Noord-Holland</strong>
+            <small>Amsterdam, Haarlem, Zaandam, Alkmaar...</small>
+          </span>
+        </label>
+        <label class="checkbox-item">
+          <input type="checkbox" name="provinces" value="Zuid-Holland" checked/>
+          <span class="checkbox-box"></span>
+          <span>
+            <strong>Zuid-Holland</strong>
+            <small>Rotterdam, Den Haag, Delft, Dordrecht...</small>
+          </span>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Industry focus</label>
+      <div class="info-box">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        All manufacturing sectors (SBI Section C: food, metals, machinery, electronics, chemicals, plastics, textiles, and more)
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Enrichment mode</label>
+      <div class="info-box {% if not serper_active %}info-box-warn{% endif %}">
+        {% if serper_active %}
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+        <strong>Full enrichment active</strong> — news signals, vacancy detection and growth scoring enabled
+        {% else %}
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+        <strong>Limited mode</strong> — companies will be fetched but growth scores require a Serper API key. Add it to your <code>.env</code> file to unlock full scoring.
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a href="{{ url_for('main.dashboard') }}" class="btn btn-outline">Cancel</a>
+      <button type="submit" class="btn btn-primary">Start Search →</button>
+    </div>
+  </form>
+</div>
+
+<div class="estimate-box">
+  <h3>What to expect</h3>
+  <div class="estimate-steps">
+    <div class="est-step">
+      <span class="est-num">1</span>
+      <div><strong>Fetch</strong> — ~750 KvK searches across cities &amp; sectors<br><small>~10 min</small></div>
+    </div>
+    <div class="est-step">
+      <span class="est-num">2</span>
+      <div><strong>Enrich</strong> — Google signals per company<br><small>~20 min</small></div>
+    </div>
+    <div class="est-step">
+      <span class="est-num">3</span>
+      <div><strong>Score &amp; Export</strong> — ranked Excel + in-app table<br><small>~1 min</small></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

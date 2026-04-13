@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block title %}Results — {{ search.name }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">{{ search.name }}</h1>
+    <p class="page-sub">{{ leads | length }} companies · completed {{ search.finished_at[:10] if search.finished_at else '' }}</p>
+  </div>
+  <div style="display:flex;gap:10px">
+    <a href="{{ url_for('main.download', search_id=search.id) }}" class="btn btn-outline">↓ Excel</a>
+    <a href="{{ url_for('main.new_search') }}" class="btn btn-primary">+ New Search</a>
+  </div>
+</div>
+
+<!-- Score breakdown -->
+<div class="stats-grid" style="margin-bottom:24px">
+  <div class="stat-card">
+    <div class="stat-label">Total Companies</div>
+    <div class="stat-value blue">{{ leads | length }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">High Score ≥50</div>
+    <div class="stat-value green">{{ high }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Medium 25–49</div>
+    <div class="stat-value orange">{{ medium }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Low &lt;25</div>
+    <div class="stat-value">{{ low }}</div>
+  </div>
+</div>
+
+<!-- Filters -->
+<form method="GET" class="filter-bar">
+  <input type="text" name="city" value="{{ city }}" placeholder="Filter by city..."/>
+  <select name="province">
+    <option value="">All provinces</option>
+    <option value="Noord-Holland" {% if province=='Noord-Holland' %}selected{% endif %}>Noord-Holland</option>
+    <option value="Zuid-Holland"  {% if province=='Zuid-Holland'  %}selected{% endif %}>Zuid-Holland</option>
+  </select>
+  <select name="min_score">
+    <option value="0"  {% if min_score==0  %}selected{% endif %}>All scores</option>
+    <option value="25" {% if min_score==25 %}selected{% endif %}>Score ≥ 25</option>
+    <option value="50" {% if min_score==50 %}selected{% endif %}>Score ≥ 50</option>
+    <option value="70" {% if min_score==70 %}selected{% endif %}>Score ≥ 70</option>
+  </select>
+  <select name="sort">
+    <option value="growth_score"  {% if sort=='growth_score'  %}selected{% endif %}>Sort: Score</option>
+    <option value="company_name"  {% if sort=='company_name'  %}selected{% endif %}>Sort: Name</option>
+    <option value="city"          {% if sort=='city'          %}selected{% endif %}>Sort: City</option>
+    <option value="news_count"    {% if sort=='news_count'    %}selected{% endif %}>Sort: News</option>
+  </select>
+  <button type="submit" class="btn btn-primary">Apply</button>
+  <a href="{{ url_for('main.results', search_id=search.id) }}" class="btn btn-outline">Reset</a>
+</form>
+
+<!-- Lead table -->
+{% if leads %}
+<div class="table-wrap">
+  <table class="data-table leads-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Company</th>
+        <th>City</th>
+        <th>Province</th>
+        <th>Score</th>
+        <th>Web Results</th>
+        <th>Vacancies</th>
+        <th>News</th>
+        <th>KvK</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for lead in leads %}
+      <tr>
+        <td class="td-num">{{ loop.index }}</td>
+        <td class="td-company">
+          <div class="company-name">{{ lead.company_name }}</div>
+          {% if lead.sbi_desc %}
+          <div class="company-sbi">{{ lead.sbi_desc[:60] }}{% if lead.sbi_desc|length > 60 %}…{% endif %}</div>
+          {% endif %}
+        </td>
+        <td>{{ lead.city }}</td>
+        <td><span class="tag tag-sm">{{ lead.province[:2] }}H</span></td>
+        <td>
+          <span class="score-badge
+            {% if lead.growth_score >= 50 %}score-high
+            {% elif lead.growth_score >= 25 %}score-mid
+            {% else %}score-low{% endif %}">
+            {{ lead.growth_score | int }}
+          </span>
+        </td>
+        <td>{{ lead.web_results }}</td>
+        <td>{{ lead.vacancy_count }}</td>
+        <td>
+          {{ lead.news_count }}
+          {% if lead.headlines and lead.headlines != '[]' %}
+          <span class="has-news" title="{{ lead.headlines }}">●</span>
+          {% endif %}
+        </td>
+        <td>
+          <a href="https://www.kvk.nl/zoeken/?source=all&q={{ lead.kvk_number }}"
+             target="_blank" class="kvk-link">{{ lead.kvk_number }}</a>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% else %}
+<div class="empty-state">
+  <div class="empty-icon">🔍</div>
+  <div class="empty-title">No leads match your filters</div>
+  <a href="{{ url_for('main.results', search_id=search.id) }}" class="btn btn-outline" style="margin-top:16px">Clear filters</a>
+</div>
+{% endif %}
+{% endblock %}
